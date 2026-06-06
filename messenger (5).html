@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мессенджер</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Onest:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <div class="bar-wrapper">
+    <div class="users-bar" id="usersBar">
+</div>
+  </div>
+
+  <!-- YELLOW: Messages zone -->
+  <div class="messages-zone" id="messagesZone">
+    <div class="no-user-placeholder" id="noUserPlaceholder">
+      <div class="icon">💬</div>
+      <p>Выберите пользователя<br>в верхней панели</p>
+    </div>
+    <div id="chatArea" style="display:none; flex:1; flex-direction:column; overflow:hidden;">
+      <div class="messages-header" id="chatHeader">
+        <div class="avatar-lg" id="headerAvatar"></div>
+        <div class="user-info">
+          <div class="user-name" id="headerName"></div>
+          <div class="user-status" id="headerStatus"></div>
+        </div>
+      </div>
+      <div class="messages-list" id="messagesList"></div>
+    </div>
+  </div>
+
+  <!-- GRAY: Search zone -->
+  <div class="search-zone">
+    <div class="search-header">
+      <h3>🔍 Поиск по сообщениям</h3>
+      <div class="search-input-wrap">
+        <input type="text" id="searchInput" placeholder="Введите слово..." oninput="doSearch()" />
+        <button onclick="clearSearch()">✕</button>
+      </div>
+      <div class="search-count" id="searchCount"></div>
+    </div>
+    <div class="search-results" id="searchResults">
+      <div class="no-results">Введите запрос для поиска</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──
+const users = [
+  { id: 1,  name: 'Алёна',      initials: 'АЛ', },
+  { id: 2,  name: 'Максим',     initials: 'МК', },
+  { id: 3,  name: 'Ирина',      initials: 'ИР',},
+  { id: 4,  name: 'Дмитрий',    initials: 'ДМ',},
+  { id: 5,  name: 'Светлана',   initials: 'СВ',},
+  { id: 6,  name: 'Артём',      initials: 'АТ',},
+  { id: 7,  name: 'Алёна',      initials: 'АЛ',},
+  { id: 8,  name: 'Николай',    initials: 'НК',},
+  { id: 9,  name: 'Максим',     initials: 'МК',},
+  { id: 10, name: 'Виктория',   initials: 'ВК', },
+  { id: 11, name: 'Павел',      initials: 'ПВ', },
+  { id: 12, name: 'Алёна',      initials: 'АЛ', },
+  { id: 13, name: 'Алёна',      initials: 'АЛ', },
+  { id: 14, name: 'Алёна',      initials: 'АЛ', },
+  { id: 15, name: 'Алёна',      initials: 'АЛ',},
+  { id: 16, name: 'Алёна',      initials: 'АЛ', },
+  { id: 17, name: 'Алёна',      initials: 'АЛ', },
+  { id: 18, name: 'Алёна',      initials: 'АЛ', },
+  { id: 19, name: 'Алёна',      initials: 'АЛ', },
+  { id: 20, name: 'Алёна',      initials: 'АЛ', },
+  { id: 21, name: 'Алёна',      initials: 'АЛ', },
+  { id: 22, name: 'Алёна',      initials: 'АЛ', },
+  { id: 23, name: 'Алёна',      initials: 'АЛ', },
+  { id: 24, name: 'Алёна',      initials: 'АЛ', },
+  { id: 25, name: 'Алёна',      initials: 'АЛ', },
+  { id: 26, name: 'Алёна',      initials: 'АЛ', },
+  { id: 27, name: 'Алёна',      initials: 'АЛ', },
+  { id: 28, name: 'Алёна',      initials: 'АЛ', },
+];
+
+const seedMessages = {
+  1:  [
+    { dir: 'incoming', text: 'Привет! Как дела?', time: '10:01' },
+    { dir: 'outgoing', text: 'Всё отлично, спасибо! А у тебя?', time: '10:03' },
+    { dir: 'incoming', text: 'Тоже хорошо. Работаешь сегодня?', time: '10:04' },
+    { dir: 'outgoing', text: 'Да, весь день за компьютером.', time: '10:06' },
+    { dir: 'incoming', text: 'Понятно. Увидимся вечером?', time: '10:08' },
+  ],
+  2:  [
+    { dir: 'incoming', text: 'Максим на связи!', time: '09:15' },
+    { dir: 'outgoing', text: 'Привет, Максим! Что нового?', time: '09:17' },
+    { dir: 'incoming', text: 'Хочу обсудить проект. Есть время?', time: '09:18' },
+    { dir: 'outgoing', text: 'Конечно, давай после обеда.', time: '09:20' },
+  ],
+  3:  [
+    { dir: 'incoming', text: 'Добрый день!', time: '14:00' },
+    { dir: 'outgoing', text: 'Добрый! Чем могу помочь?', time: '14:02' },
+    { dir: 'incoming', text: 'Напомни, пожалуйста, про встречу.', time: '14:03' },
+    { dir: 'outgoing', text: 'Встреча в пятницу в 15:00.', time: '14:05' },
+  ],
+  4:  [
+    { dir: 'incoming', text: 'Привет! Видел новости?', time: '11:30' },
+    { dir: 'outgoing', text: 'Нет, что случилось?', time: '11:32' },
+    { dir: 'incoming', text: 'Запустили новый продукт.', time: '11:33' },
+  ],
+  5:  [
+    { dir: 'outgoing', text: 'Светлана, ты получила файл?', time: '16:00' },
+    { dir: 'incoming', text: 'Да, спасибо! Уже смотрю.', time: '16:10' },
+    { dir: 'outgoing', text: 'Отлично, жду комментарии.', time: '16:11' },
+  ],
+  6:  [
+    { dir: 'incoming', text: 'Привет! Всё готово.', time: '08:45' },
+    { dir: 'outgoing', text: 'Супер, отправляй.', time: '08:50' },
+    { dir: 'incoming', text: 'Уже отправил на почту.', time: '08:51' },
+    { dir: 'outgoing', text: 'Получил, проверю.', time: '08:53' },
+  ],
+  7:  [
+    { dir: 'incoming', text: 'Это другая Алёна!', time: '12:00' },
+    { dir: 'incoming', text: 'Можешь перезвонить?', time: '12:01' },
+  ],
+  8:  [
+    { dir: 'incoming', text: 'Николай здесь.', time: '07:30' },
+    { dir: 'outgoing', text: 'Привет, Коля!', time: '07:35' },
+  ],
+  9:  [
+    { dir: 'incoming', text: 'Это второй Максим.', time: '15:00' },
+    { dir: 'incoming', text: 'Скинь отчёт пожалуйста.', time: '15:02' },
+  ],
+  10: [
+    { dir: 'incoming', text: 'Виктория на связи.', time: '13:10' },
+    { dir: 'outgoing', text: 'Привет! Слушаю.', time: '13:12' },
+  ],
+  11: [
+    { dir: 'incoming', text: 'Павел здесь. Всё ок?', time: '09:00' },
+    { dir: 'outgoing', text: 'Да, всё хорошо!', time: '09:05' },
+  ],
+  12: [
+    { dir: 'incoming', text: 'Третья Алёна тут :)', time: '17:00' },
+    { dir: 'outgoing', text: 'Привет!', time: '17:01' },
+  ],
+  13: [
+    { dir: 'incoming', text: 'Привет, это Алёна #13!', time: '18:00' },
+    { dir: 'outgoing', text: 'Здравствуй!', time: '18:01' },
+  ],
+  14: [
+    { dir: 'incoming', text: 'Алёна #14 на связи', time: '19:00' },
+    { dir: 'outgoing', text: 'Рада знакомству', time: '19:02' },
+  ],
+  15: [
+    { dir: 'incoming', text: 'Привет от Алёны #15', time: '20:00' },
+  ],
+  16: [
+    { dir: 'incoming', text: 'Алёна #16 пишет', time: '21:00' },
+    { dir: 'outgoing', text: 'Получено!', time: '21:05' },
+  ],
+  17: [
+    { dir: 'incoming', text: 'Сообщение от Алёны #17', time: '22:00' },
+  ],
+  18: [
+    { dir: 'incoming', text: 'Алёна #18: как дела?', time: '23:00' },
+    { dir: 'outgoing', text: 'Всё хорошо!', time: '23:10' },
+  ],
+  19: [
+    { dir: 'incoming', text: 'Привет, это Алёна #19', time: '08:00' },
+  ],
+  20: [
+    { dir: 'incoming', text: 'Алёна #20 на связи', time: '09:00' },
+    { dir: 'outgoing', text: 'Отлично!', time: '09:15' },
+  ],
+  21: [
+    { dir: 'incoming', text: 'Сообщение от Алёны #21', time: '10:00' },
+  ],
+  22: [
+    { dir: 'incoming', text: 'Алёна #22 пишет', time: '11:00' },
+    { dir: 'outgoing', text: 'Принято', time: '11:05' },
+  ],
+  23: [
+    { dir: 'incoming', text: 'Привет от Алёны #23', time: '12:00' },
+  ],
+  24: [
+    { dir: 'incoming', text: 'Алёна #24: привет!', time: '13:00' },
+    { dir: 'outgoing', text: 'Привет!', time: '13:01' },
+  ],
+  25: [
+    { dir: 'incoming', text: 'Сообщение от Алёны #25', time: '14:00' },
+  ],
+  26: [
+    { dir: 'incoming', text: 'Алёна #26 на связи', time: '15:00' },
+    { dir: 'outgoing', text: 'Ок!', time: '15:05' },
+  ],
+  27: [
+    { dir: 'incoming', text: 'Привет, это Алёна #27', time: '16:00' },
+  ],
+  28: [
+    { dir: 'incoming', text: 'Алёна #28 пишет', time: '17:00' },
+    { dir: 'outgoing', text: 'Получено', time: '17:02' },
+  ],
+};
+
+// Local messages store (mutable)
+const messages = {};
+users.forEach(u => { messages[u.id] = [...seedMessages[u.id]]; });
+
+let activeUserId = null;
+
+// ── BUILD USERS BAR ──
+function buildUsersBar() {
+  const bar = document.getElementById('usersBar');
+  // Remove all existing chips before rebuilding
+  [...bar.querySelectorAll('.user-chip')].forEach(c => c.remove());
+
+  users.forEach(u => {
+    const chip = document.createElement('div');
+    chip.className = 'user-chip' + (u.id === activeUserId ? ' active' : '');
+    chip.dataset.uid = String(u.id);
+    const hasDupe = users.some(o => o.name === u.name && o.id !== u.id);
+    const label = hasDupe ? `${u.name} <span style="opacity:0.5;font-size:10px">#${u.id}</span>` : u.name;
+    chip.innerHTML = `
+      <div class="avatar">${u.initials}</div>
+      <span class="chip-name">${label}</span>
+      ${u.online ? '<div class="online-dot"></div>' : ''}
+    `;
+    chip.onclick = () => selectUser(u.id);
+    bar.appendChild(chip);
+  });
+
+  
+}
+
+
+
+// ── SELECT USER ──
+function selectUser(userId) {
+  activeUserId = userId;
+  buildUsersBar();
+
+  // Scroll active chip into view
+  requestAnimationFrame(() => {
+    const activeChip = document.querySelector('.user-chip.active');
+    if (activeChip) activeChip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  });
+
+  const user = users.find(u => u.id === userId);
+  document.getElementById('noUserPlaceholder').style.display = 'none';
+  const chatArea = document.getElementById('chatArea');
+  chatArea.style.display = 'flex';
+
+  document.getElementById('headerAvatar').textContent = user.initials;
+  document.getElementById('headerName').textContent = user.name;
+
+  // Last message time
+  const userMsgs = messages[userId];
+  const lastMsg = userMsgs.length ? userMsgs[userMsgs.length - 1] : null;
+  document.getElementById('headerStatus').textContent = lastMsg
+    ? `последнее сообщение в ${lastMsg.time}`
+    : 'нет сообщений';
+
+  renderMessages();
+  clearSearch();
+}
+
+// ── RENDER MESSAGES ──
+function renderMessages(highlight = null) {
+  if (!activeUserId) return;
+  const list = document.getElementById('messagesList');
+  list.innerHTML = '';
+
+  messages[activeUserId].forEach((msg, idx) => {
+    const div = document.createElement('div');
+    div.className = 'msg ' + msg.dir;
+    div.dataset.idx = idx;
+
+    let text = escapeHtml(msg.text);
+    if (highlight) {
+      const regex = new RegExp(`(${escapeRegex(highlight)})`, 'gi');
+      text = text.replace(regex, '<mark>$1</mark>');
+    }
+
+    div.innerHTML = `${text}<div class="msg-time">${msg.time}</div>`;
+    if (highlight && msg.text.toLowerCase().includes(highlight.toLowerCase())) {
+      div.classList.add('highlighted');
+    }
+    list.appendChild(div);
+  });
+
+  list.scrollTop = list.scrollHeight;
+}
+
+
+// ── SEARCH ──
+function doSearch() {
+  const query = document.getElementById('searchInput').value.trim();
+  const resultsEl = document.getElementById('searchResults');
+  const countEl = document.getElementById('searchCount');
+
+  if (!query) {
+    resultsEl.innerHTML = '<div class="no-results">Введите запрос для поиска</div>';
+    countEl.textContent = '';
+    if (activeUserId) renderMessages();
+    return;
+  }
+
+  // Re-render with highlights
+  if (activeUserId) renderMessages(query);
+
+  // Search all users
+  const found = [];
+  users.forEach(u => {
+    messages[u.id].forEach((msg, idx) => {
+      if (msg.text.toLowerCase().includes(query.toLowerCase())) {
+        found.push({ user: u, msg, idx });
+      }
+    });
+  });
+
+  countEl.textContent = found.length ? `Найдено: ${found.length} совпадений` : '';
+
+  if (!found.length) {
+    resultsEl.innerHTML = '<div class="no-results">Ничего не найдено</div>';
+    return;
+  }
+
+  resultsEl.innerHTML = '';
+  found.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'search-result-item';
+    const regex = new RegExp(`(${escapeRegex(query)})`, 'gi');
+    const highlighted = escapeHtml(item.msg.text).replace(regex, '<mark>$1</mark>');
+    // Check if any other user shares the same name
+    const hasDupe = users.some(u => u.name === item.user.name && u.id !== item.user.id);
+    const label = hasDupe ? `${item.user.name} #${item.user.id}` : item.user.name;
+    div.innerHTML = `
+      <div class="result-from">${escapeHtml(label)} · ${item.msg.time}</div>
+      ${highlighted}
+    `;
+    div.onclick = () => {
+      selectUser(item.user.id);
+      setTimeout(() => {
+        renderMessages(query);
+        const msgs = document.querySelectorAll('.msg');
+        if (msgs[item.idx]) {
+          msgs[item.idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 50);
+    };
+    resultsEl.appendChild(div);
+  });
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchResults').innerHTML = '<div class="no-results">Введите запрос для поиска</div>';
+  document.getElementById('searchCount').textContent = '';
+  if (activeUserId) renderMessages();
+}
+
+// ── UTILS ──
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// ── INIT ──
+buildUsersBar();
+
+
+</script>
+</body>
+</html>
